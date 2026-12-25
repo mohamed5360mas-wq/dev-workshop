@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0d1117">
 <meta name="mobile-web-app-capable" content="yes">
-<title>ورشة البرمجة | Dev Workshop</title>
+<title>ورشة البرمجة | Dev Workshop v1.1</title>
 <style>
   :root{
     --bg:#0d1117; --card:#161b22; --card2:#1c232d; --border:#30363d;
@@ -23,7 +23,7 @@
     padding:10px 12px; position:sticky; top:0; z-index:20;
   }
   .top-row{display:flex; align-items:center; justify-content:space-between; gap:8px;}
-  .brand{font-weight:700; font-size:15px; display:flex; align-items:center; gap:6px;}
+  .brand{font-weight:700; font-size:15px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;}
   .badge{
     font-size:11px; padding:2px 7px; border-radius:999px;
     background:var(--card2); border:1px solid var(--border); color:var(--muted);
@@ -31,6 +31,7 @@
   .badge.ok{color:var(--green-lt); border-color:#23863688;}
   .badge.warn{color:var(--amber); border-color:#d2992288;}
   .badge.err{color:#f85149; border-color:#da363388;}
+  .badge.bridge{color:#a371f7; border-color:#8957e588;}
   .repo-bar{display:flex; gap:6px; margin-top:8px;}
   select,input,textarea{
     background:#0d1117; color:var(--text); border:1px solid var(--border);
@@ -67,7 +68,7 @@
     background:var(--card); border:1px solid var(--border); border-radius:10px;
     padding:12px; margin-bottom:10px;
   }
-  .card h3{font-size:14px; margin-bottom:8px; display:flex; align-items:center; justify-content:space-between;}
+  .card h3{font-size:14px; margin-bottom:8px; display:flex; align-items:center; justify-content:space-between; gap:6px;}
   .muted{color:var(--muted); font-size:12px;}
   .row{display:flex; gap:6px; align-items:center; flex-wrap:wrap;}
   .chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;}
@@ -79,7 +80,7 @@
 
   .chat-box{
     display:flex; flex-direction:column; gap:8px; margin-bottom:10px;
-    max-height:46dvh; overflow-y:auto; padding:4px 0;
+    max-height:42dvh; overflow-y:auto; padding:4px 0;
   }
   .msg{
     padding:10px 12px; border-radius:10px; font-size:13px; white-space:pre-wrap;
@@ -123,13 +124,14 @@
     padding:8px 14px; border-radius:999px; font-size:12px; z-index:60;
     display:none; max-width:90vw; text-align:center;
   }
+  .divider{border:none; border-top:1px solid var(--border); margin:8px 0;}
 </style>
 </head>
 <body>
 
 <header>
   <div class="top-row">
-    <div class="brand">🛠️ ورشة البرمجة <span class="badge">v1.0</span> <span id="connBadge" class="badge warn">غير متصل</span></div>
+    <div class="brand">🛠️ ورشة البرمجة <span class="badge bridge">v1.1 كوبري</span> <span id="connBadge" class="badge warn">غير متصل</span></div>
     <div class="row">
       <span id="tokBadge" class="badge">~0 رمز</span>
       <button class="btn-sm" onclick="switchTab('settings')">⚙️</button>
@@ -141,6 +143,10 @@
     </select>
     <button class="btn-sm" onclick="refreshRepos()" title="تحديث المشاريع">🔄</button>
   </div>
+  <div class="repo-bar" id="branchBar" style="display:none;">
+    <select id="branchSelect" onchange="onBranchChange()" title="فرع العمل الهدف"></select>
+    <button class="btn-sm" onclick="createNewBranchPrompt()" title="إنشاء فرع تطوير جديد">🌿+</button>
+  </div>
 </header>
 
 <nav class="tabs">
@@ -151,51 +157,63 @@
 </nav>
 
 <main>
-  <!-- TAB 1: CHAT & EXECUTION -->
+  <!-- TAB 1: CHAT & BRIDGE EXECUTION -->
   <section id="tab-chat" class="panel active">
     <div class="card">
       <div class="row" style="justify-content:space-between;">
-        <span class="muted">الملفات المحددة للسياق (تعديل موضعي موفّر للكوتا):</span>
-        <button class="btn-sm" onclick="switchTab('files')">+ اختيار ملفات</button>
+        <span class="muted">الملفات المحددة (انسخها للـ AI أو استخدمها للتعديل):</span>
+        <div class="row">
+          <button id="btnCopyCtx" class="btn-sm btn-purple" style="display:none;" onclick="copyContextForAI()">📋 نسخ للـ AI</button>
+          <button id="btnDlCtx" class="btn-sm" style="display:none;" onclick="downloadContextFile()" title="حفظ النطاق كملف نصي">💾</button>
+          <button class="btn-sm" onclick="switchTab('files')">+ اختيار ملفات</button>
+        </div>
       </div>
       <div id="selectedChips" class="chips">
-        <span class="muted">لم تختر ملفات بعد. اختر 1 إلى 3 ملفات من تبويب «الملفات».</span>
+        <span class="muted">لم تختر ملفات بعد. اختر ملفاً وقصّ نطاقه ثم اضغط «📋 نسخ للـ AI»، أو الصق تعديلاً جاهزاً بالأسفل مباشرة.</span>
       </div>
     </div>
 
     <div id="chatBox" class="chat-box">
       <div class="msg sys">
-        👋 ابدأ من تبويب <b>الإعدادات ⚙️</b> لإدخال مفتاح GitHub ومفتاح Gemini (تُحفظ على موبايلك فقط)، ثم اختر مشروعك والملفات المطلوبة والصق الخطة هنا.
+        🌉 <b>وضع الكوبري جاهز (v1.1):</b>
+        1) اختر ملفاً وقص سطوره ثم اضغط <b>«📋 نسخ للـ AI»</b> لإرساله إلى Gemini.
+        2) الصق كود التعديل الجاهز (JSON) بالأسفل واضغط <b>«⚡ تطبيق كود جاهز»</b> لرفعه وفحصه على GitHub بدون استهلاك API أو تدخل نموذج خفيف.
       </div>
     </div>
 
     <!-- PATCH PREVIEW CARD -->
     <div id="patchCard" class="card" style="display:none; border-color:var(--accent);">
       <h3>
-        <span>🧩 تعديل جاهز للمراجعة</span>
+        <span id="patchTitle">🧩 تعديل جاهز للمراجعة</span>
         <span id="patchStatusBadge" class="badge">فحص...</span>
       </h3>
       <div id="patchSummary" class="muted" style="margin-bottom:8px;"></div>
       <div id="patchDetails"></div>
       <div class="field" style="margin-top:10px;">
-        <label>أين يُرفع التعديل؟ (لا يُعدّل main مباشرة للأمان)</label>
+        <label id="targetBranchLabel">أين يُرفع التعديل؟ (لا يُعدّل الفرع الأساسي مباشرة للأمان)</label>
         <select id="targetBranchMode"></select>
       </div>
       <div class="row" style="margin-top:8px;">
         <button id="btnPushPatch" class="btn-green" style="flex:1;" onclick="applyAndPushPatch()">🚀 تطبيق ورفع التعديل (PR)</button>
-        <button id="btnFixMatch" class="btn-purple" style="display:none; flex:1;" onclick="requestMatchFix()">🔧 أصلح التطابق تلقائياً</button>
+        <button id="btnCopyPatchErr" class="btn-purple" style="display:none; flex:1;" onclick="copyPatchErrors()">📋 نسخ خطأ التطابق</button>
+        <button id="btnFixMatch" class="btn-sm" style="display:none;" onclick="requestMatchFix()">🔧 إصلاح بالورشة</button>
         <button class="btn-sm" onclick="discardPatch()">إلغاء</button>
       </div>
     </div>
 
     <div class="card">
-      <textarea id="promptInput" rows="4" placeholder="الصق الخطة من Gemini أو اكتب التعديل المطلوب هنا..."></textarea>
-      <div class="row" style="margin-top:8px; justify-content:space-between;">
+      <textarea id="promptInput" rows="5" placeholder="الصق هنا كود التعديل الجاهز (JSON) من Gemini ثم اضغط «⚡ تطبيق كود جاهز»..."></textarea>
+      <div class="row" style="margin-top:8px;">
+        <button id="btnApplyReady" class="btn-green" style="flex:1;" onclick="applyReadyPatch()">⚡ تطبيق كود جاهز (بدون AI)</button>
+        <button class="btn-sm" onclick="pasteFromClipboard()" title="لصق من الحافظة">📋 لصق</button>
+      </div>
+      <hr class="divider">
+      <div class="row" style="justify-content:space-between;">
         <div class="row">
-          <button id="btnSend" class="btn-primary" onclick="sendToGemini(false)">✨ توليد تعديل كود</button>
-          <button id="btnAsk" onclick="sendToGemini(true)">💭 نقاش فقط</button>
+          <button id="btnSend" class="btn-primary btn-sm" onclick="sendToGemini(false)">✨ توليد بالورشة</button>
+          <button id="btnAsk" class="btn-sm" onclick="sendToGemini(true)">💭 نقاش</button>
         </div>
-        <button class="btn-sm" onclick="clearChat()">مسح المحادثة</button>
+        <button class="btn-sm" onclick="clearChat()">مسح السجل</button>
       </div>
     </div>
   </section>
@@ -208,7 +226,7 @@
         <button class="btn-sm" id="btnAgents" style="display:none;" onclick="loadAgentsFile()">📜 AGENTS.md</button>
       </div>
       <div class="muted" style="margin-top:6px;">
-        💡 للملفات الضخمة (+1000 سطر): بعد اختيار الملف اضغط زر <b>«نطاق»</b> لتحديد السطور المطلوبة فقط وحماية حصة الـ API المجانية.
+        💡 للملفات الضخمة (+1000 سطر): بعد اختيار الملف اضغط زر <b>«✂️ نطاق»</b> لتحديد السطور المطلوبة ثم اضغط <b>«📋 نسخ للـ AI»</b>.
       </div>
       <div id="fileList" class="file-list">
         <div class="muted" style="padding:12px; text-align:center;">اختر مشروعاً من القائمة بالأعلى أولاً.</div>
@@ -232,17 +250,17 @@
     <div class="card">
       <h3>🔐 المفاتيح (تُحفظ محلياً على جهازك فقط)</h3>
       <div class="field">
-        <label>مفتاح GitHub Token (يبدأ بـ ghp_)</label>
+        <label>مفتاح GitHub Token (مطلوب — يبدأ بـ ghp_)</label>
         <input id="inpGhToken" type="password" placeholder="ghp_xxxxxxxxxxxx" autocomplete="off">
       </div>
       <div class="field">
-        <label>مفتاح Gemini API (من Google AI Studio)</label>
+        <label>مفتاح Gemini API (اختياري — لوضع التوليد بالورشة فقط)</label>
         <input id="inpGeminiKey" type="password" placeholder="AIza... أو AQ...." autocomplete="off">
       </div>
       <div class="field">
         <label>نموذج Gemini (يُجلب تلقائياً بعد الفحص)</label>
         <select id="modelSelect">
-          <option value="gemini-2.5-flash">gemini-2.5-flash (افتراضي موفّر)</option>
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (افتراضي موفّر)</option>
         </select>
       </div>
       <div class="field">
@@ -292,23 +310,33 @@
 <div id="toast" class="toast"></div>
 
 <script>
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+
 const S = {
   ghToken: localStorage.getItem('ws_gh_token') || '',
   geminiKey: localStorage.getItem('ws_gemini_key') || '',
-  model: localStorage.getItem('ws_model') || 'gemini-2.5-flash',
+  model: localStorage.getItem('ws_model') || DEFAULT_MODEL,
   customModel: localStorage.getItem('ws_custom_model') || '',
   user: '',
   repos: [],
   selectedRepo: localStorage.getItem('ws_last_repo') || '',
   defaultBranch: 'main',
+  branches: [],
+  activeBranch: 'main',
   tree: [],
   selectedFiles: new Map(), // path -> { content, sha, lines, startLine, endLine }
   chat: [],
   pendingPatch: null,
   patchValidation: null,
+  patchFromBridge: false,
   openPRs: [],
   rangeModalPath: null
 };
+
+if(S.model === 'gemini-2.5-flash'){
+  S.model = DEFAULT_MODEL;
+  localStorage.setItem('ws_model', S.model);
+}
 
 const $ = id => document.getElementById(id);
 
@@ -324,6 +352,10 @@ function esc(str){
   return String(str ?? '').replace(/[&<>"']/g, c => ({
     '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
   }[c]));
+}
+
+function jsStr(str){
+  return JSON.stringify(String(str ?? '')).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/'/g, '\\u0027');
 }
 
 function encodePath(p){
@@ -348,13 +380,47 @@ function base64ToUtf8(b64){
   return new TextDecoder('utf-8').decode(bytes);
 }
 
+async function copyTextSafe(text){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch(_){}
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch(_){}
+  document.body.removeChild(ta);
+  return ok;
+}
+
+async function pasteFromClipboard(){
+  if(navigator.clipboard && navigator.clipboard.readText){
+    try {
+      const txt = await navigator.clipboard.readText();
+      if(txt){
+        $('promptInput').value = txt;
+        toast('✅ تم اللصق من الحافظة');
+        return;
+      }
+    } catch(_){}
+  }
+  toast('اضغط مطولاً داخل المربع واختر «لصق»', 3000);
+}
+
 function switchTab(name){
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
 }
 
 function activeModel(){
-  return (S.customModel || S.model || 'gemini-2.5-flash').trim().replace(/^models\//, '');
+  return (S.customModel || S.model || DEFAULT_MODEL).trim().replace(/^models\//, '');
 }
 
 async function ghFetch(url, opts = {}){
@@ -380,7 +446,7 @@ async function ghFetch(url, opts = {}){
 async function saveAndTestSettings(){
   S.ghToken = $('inpGhToken').value.trim();
   S.geminiKey = $('inpGeminiKey').value.trim();
-  S.model = $('modelSelect').value;
+  S.model = $('modelSelect').value || DEFAULT_MODEL;
   S.customModel = $('inpCustomModel').value.trim();
 
   localStorage.setItem('ws_gh_token', S.ghToken);
@@ -389,7 +455,7 @@ async function saveAndTestSettings(){
   localStorage.setItem('ws_custom_model', S.customModel);
 
   const log = $('testLog');
-  log.textContent = '⏳ جاري فحص GitHub و Gemini API...';
+  log.textContent = '⏳ جاري فحص الاتصال...';
   let okGh = false, okGem = false;
   const lines = [];
 
@@ -408,7 +474,7 @@ async function saveAndTestSettings(){
   }
 
   if(!S.geminiKey){
-    lines.push('❌ مفتاح Gemini فارغ.');
+    lines.push('ℹ️ مفتاح Gemini غير مُدخل — وضع الكوبري المباشر (⚡ تطبيق كود جاهز) يعمل بالكامل بدونه.');
   } else {
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(S.geminiKey)}`);
@@ -418,27 +484,27 @@ async function saveAndTestSettings(){
         .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
         .map(m => m.name.replace(/^models\//, ''));
       usable.sort((a, b) => {
-        const score = x => (x.includes('flash') ? 0 : 1) + (x.includes('exp') || x.includes('preview') ? 0.5 : 0);
+        const score = x => (x === DEFAULT_MODEL ? -1 : 0) + (x.includes('flash') ? 0 : 1) + (x.includes('exp') || x.includes('preview') ? 0.5 : 0);
         return score(a) - score(b);
       });
       if(usable.length){
         const prev = S.model;
         $('modelSelect').innerHTML = usable.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
-        S.model = usable.includes(prev) ? prev : usable[0];
+        S.model = usable.includes(prev) ? prev : (usable.includes(DEFAULT_MODEL) ? DEFAULT_MODEL : usable[0]);
         $('modelSelect').value = S.model;
         localStorage.setItem('ws_model', S.model);
       }
       okGem = true;
       lines.push(`✅ Gemini API متصل (${usable.length} نموذج متاح). النشط: ${activeModel()}`);
     } catch(e){
-      lines.push(`❌ فشل Gemini API: ${e.message}`);
+      lines.push(`⚠️ Gemini API: ${e.message} (وضع الكوبري المباشر لا يتأثر بهذا).`);
     }
   }
 
   log.textContent = lines.join('\n');
   updateConnBadge(okGh, okGem);
-  if(okGh && okGem){
-    toast('✅ تم الاتصال بنجاح!');
+  if(okGh){
+    toast(okGem ? '✅ تم الاتصال بنجاح!' : '✅ متصل بـ GitHub (وضع الكوبري جاهز)');
     switchTab('chat');
   }
 }
@@ -446,15 +512,16 @@ async function saveAndTestSettings(){
 function updateConnBadge(okGh, okGem){
   const b = $('connBadge');
   if(okGh && okGem){ b.className = 'badge ok'; b.textContent = 'متصل ✓'; }
-  else if(okGh || okGem){ b.className = 'badge warn'; b.textContent = 'اتصال جزئي'; }
+  else if(okGh){ b.className = 'badge ok'; b.textContent = 'كوبري GitHub ✓'; }
+  else if(okGem){ b.className = 'badge warn'; b.textContent = 'Gemini فقط'; }
   else { b.className = 'badge err'; b.textContent = 'غير متصل'; }
 }
 
 function wipeKeys(){
   if(!confirm('مسح جميع المفاتيح المحفوظة من هذا الجهاز؟')) return;
   ['ws_gh_token','ws_gemini_key','ws_model','ws_custom_model'].forEach(k => localStorage.removeItem(k));
-  S.ghToken = ''; S.geminiKey = '';
-  $('inpGhToken').value = ''; $('inpGeminiKey').value = '';
+  S.ghToken = ''; S.geminiKey = ''; S.model = DEFAULT_MODEL; S.customModel = '';
+  $('inpGhToken').value = ''; $('inpGeminiKey').value = ''; $('inpCustomModel').value = '';
   updateConnBadge(false, false);
   toast('تم مسح المفاتيح');
 }
@@ -486,21 +553,92 @@ async function onRepoChange(){
   renderSelectedChips();
   if(!full){
     S.tree = [];
+    S.branches = [];
+    $('branchBar').style.display = 'none';
     renderFileList();
     return;
   }
   const repoObj = S.repos.find(r => r.full_name === full);
   S.defaultBranch = repoObj ? repoObj.default_branch : 'main';
-  $('fileList').innerHTML = '<div class="muted" style="padding:12px;">⏳ جاري تحميل ملفات المشروع...</div>';
+  $('fileList').innerHTML = '<div class="muted" style="padding:12px;">⏳ جاري تحميل الفروع والملفات...</div>';
+
   try {
-    const tr = await ghFetch(`/repos/${full}/git/trees/${encodeURIComponent(S.defaultBranch)}?recursive=1`);
+    const brs = await ghFetch(`/repos/${full}/branches?per_page=100`);
+    S.branches = brs.map(b => b.name);
+    const savedBr = localStorage.getItem('ws_last_branch_' + full);
+    S.activeBranch = (savedBr && S.branches.includes(savedBr)) ? savedBr : S.defaultBranch;
+    renderBranchSelect();
+    await loadRepoTree();
+    await loadOpenPRs();
+  } catch(e){
+    $('fileList').innerHTML = `<div class="muted">❌ ${esc(e.message)}</div>`;
+  }
+}
+
+function renderBranchSelect(){
+  const sel = $('branchSelect');
+  sel.innerHTML = S.branches.map(name => {
+    const tag = name === S.defaultBranch ? ' (الأساسي)' : '';
+    return `<option value="${esc(name)}">🌿 فرع العمل: ${esc(name)}${tag}</option>`;
+  }).join('');
+  sel.value = S.activeBranch;
+  $('branchBar').style.display = 'flex';
+}
+
+async function onBranchChange(){
+  const nextBr = $('branchSelect').value;
+  if(!nextBr || nextBr === S.activeBranch) return;
+  S.activeBranch = nextBr;
+  localStorage.setItem('ws_last_branch_' + S.selectedRepo, nextBr);
+  S.selectedFiles.clear();
+  discardPatch();
+  renderSelectedChips();
+  await loadRepoTree();
+}
+
+async function createNewBranchPrompt(){
+  if(!S.selectedRepo) return;
+  const rawName = prompt(`إنشاء فرع جديد متفرع من «${S.activeBranch}»:\nاكتب اسم الفرع (مثلاً: dev-v15.3)`);
+  const name = (rawName || '').trim().replace(/\s+/g, '-');
+  if(!name) return;
+  if(S.branches.includes(name)){
+    toast('هذا الفرع موجود بالفعل، تم التحويل إليه');
+    $('branchSelect').value = name;
+    await onBranchChange();
+    return;
+  }
+  try {
+    toast(`⏳ جاري إنشاء الفرع ${name}...`);
+    const refData = await ghFetch(`/repos/${S.selectedRepo}/git/ref/heads/${encodeURIComponent(S.activeBranch)}`);
+    await ghFetch(`/repos/${S.selectedRepo}/git/refs`, {
+      method: 'POST',
+      body: { ref: `refs/heads/${name}`, sha: refData.object.sha }
+    });
+    S.branches.push(name);
+    S.activeBranch = name;
+    localStorage.setItem('ws_last_branch_' + S.selectedRepo, name);
+    renderBranchSelect();
+    S.selectedFiles.clear();
+    discardPatch();
+    renderSelectedChips();
+    await loadRepoTree();
+    toast(`✅ تم إنشاء الفرع ${name} والتحويل إليه`);
+  } catch(e){
+    toast('❌ فشل إنشاء الفرع: ' + e.message, 4500);
+  }
+}
+
+async function loadRepoTree(){
+  if(!S.selectedRepo) return;
+  $('fileList').innerHTML = '<div class="muted" style="padding:12px;">⏳ جاري تحميل ملفات الفرع ' + esc(S.activeBranch) + '...</div>';
+  try {
+    const tr = await ghFetch(`/repos/${S.selectedRepo}/git/trees/${encodeURIComponent(S.activeBranch)}?recursive=1`);
     const skipExt = /\.(png|jpg|jpeg|gif|webp|ico|zip|pdf|woff2?|ttf|apk|mp4|mp3)$/i;
     S.tree = (tr.tree || []).filter(i => i.type === 'blob' && !skipExt.test(i.path) && !i.path.startsWith('node_modules/'));
     const hasAgents = S.tree.some(f => f.path === 'AGENTS.md');
     $('btnAgents').style.display = hasAgents ? 'inline-flex' : 'none';
     renderFileList();
-    await loadOpenPRs();
-    toast(`تم فتح ${full} (${S.tree.length} ملف نصي)`);
+    toast(`تم فتح ${S.selectedRepo} [${S.activeBranch}] (${S.tree.length} ملف)`);
   } catch(e){
     $('fileList').innerHTML = `<div class="muted">❌ ${esc(e.message)}</div>`;
   }
@@ -516,7 +654,7 @@ function renderFileList(){
   $('fileList').innerHTML = list.slice(0, 150).map(f => {
     const isSel = S.selectedFiles.has(f.path);
     const kb = ((f.size || 0) / 1024).toFixed(1);
-    return `<div class="file-item ${isSel ? 'selected' : ''}" onclick="toggleFile('${esc(f.path)}')">
+    return `<div class="file-item ${isSel ? 'selected' : ''}" onclick='toggleFile(${jsStr(f.path)})'>
       <span class="file-name">${isSel ? '✅ ' : '📄 '}${esc(f.path)}</span>
       <span class="badge">${kb} KB</span>
     </div>`;
@@ -544,13 +682,13 @@ async function toggleFile(path){
   }
   toast('⏳ جاري قراءة ' + path);
   try {
-    const f = await fetchRepoFile(path, S.defaultBranch);
+    const f = await fetchRepoFile(path, S.activeBranch);
     const lines = f.content.split(/\r?\n/).length;
     S.selectedFiles.set(path, { content: f.content, sha: f.sha, lines, startLine: 1, endLine: 0 });
     renderFileList();
     renderSelectedChips();
     if(lines > 800){
-      toast(`⚠️ الملف ضخم (${lines} سطر). اضغط «نطاق» لتحديد السطور المطلوبة لتوفير الكوتا!`, 4500);
+      toast(`⚠️ الملف ضخم (${lines} سطر). اضغط «✂️ نطاق» لقص السطور المطلوبة قبل النسخ!`, 4500);
     }
   } catch(e){
     toast('❌ فشل قراءة الملف: ' + e.message);
@@ -564,7 +702,7 @@ async function loadAgentsFile(){
 
 function getSlicedContent(fileObj){
   if(!fileObj.endLine || (fileObj.startLine <= 1 && fileObj.endLine >= fileObj.lines)){
-    return { text: fileObj.content, sliced: false };
+    return { text: fileObj.content, sliced: false, start: 1, end: fileObj.lines };
   }
   const arr = fileObj.content.split(/\r?\n/);
   const s = Math.max(1, fileObj.startLine);
@@ -573,10 +711,14 @@ function getSlicedContent(fileObj){
 }
 
 function renderSelectedChips(){
-  $('selCount').textContent = S.selectedFiles.size;
+  const count = S.selectedFiles.size;
+  $('selCount').textContent = count;
+  $('btnCopyCtx').style.display = count ? 'inline-flex' : 'none';
+  $('btnDlCtx').style.display = count ? 'inline-flex' : 'none';
+
   let totalChars = 0;
-  if(!S.selectedFiles.size){
-    $('selectedChips').innerHTML = '<span class="muted">لم تختر ملفات بعد. اختر 1 إلى 3 ملفات من تبويب «الملفات».</span>';
+  if(!count){
+    $('selectedChips').innerHTML = '<span class="muted">لم تختر ملفات بعد. اختر ملفاً وقصّ نطاقه ثم اضغط «📋 نسخ للـ AI»، أو الصق تعديلاً جاهزاً بالأسفل مباشرة.</span>';
   } else {
     const html = [];
     for(const [path, info] of S.selectedFiles.entries()){
@@ -586,8 +728,8 @@ function renderSelectedChips(){
       html.push(`<div class="chip">
         <span style="direction:ltr;">${esc(path)}</span>
         <span class="muted">(${rangeLbl})</span>
-        <button onclick="openRangeModal('${esc(path)}')">✂️ نطاق</button>
-        <button onclick="toggleFile('${esc(path)}')">✕</button>
+        <button onclick='openRangeModal(${jsStr(path)})'>✂️ نطاق</button>
+        <button onclick='toggleFile(${jsStr(path)})'>✕</button>
       </div>`);
     }
     $('selectedChips').innerHTML = html.join('');
@@ -596,6 +738,44 @@ function renderSelectedChips(){
   const b = $('tokBadge');
   b.textContent = `~${estTok.toLocaleString()} رمز`;
   b.className = estTok > 60000 ? 'badge warn' : 'badge';
+}
+
+function buildContextPrefix(){
+  if(!S.selectedFiles.size) return '';
+  let out = `المشروع: ${S.selectedRepo} (الفرع: ${S.activeBranch})\n\n`;
+  for(const [path, info] of S.selectedFiles.entries()){
+    const sl = getSlicedContent(info);
+    const hdr = sl.sliced ? `${path} [سطور ${sl.start}..${sl.end} من ${info.lines}]` : `${path} [${info.lines} سطر]`;
+    out += `=== FILE: ${hdr} ===\n${sl.text}\n=== END FILE ===\n\n`;
+  }
+  return out;
+}
+
+async function copyContextForAI(){
+  if(!S.selectedFiles.size){ toast('اختر ملفاً أولاً'); return; }
+  const txt = buildContextPrefix();
+  const ok = await copyTextSafe(txt);
+  const lines = txt.split(/\r?\n/).length;
+  if(ok){
+    toast(`✅ تم نسخ ${lines} سطر للحافظة — الصقها في محادثة Gemini الآن!`, 4000);
+  } else {
+    toast('⚠️ تعذّر النسخ التلقائي — اضغط زر 💾 لتحميله كملف نصي', 4500);
+  }
+}
+
+function downloadContextFile(){
+  if(!S.selectedFiles.size){ toast('اختر ملفاً أولاً'); return; }
+  const txt = buildContextPrefix();
+  const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `context-${(S.selectedRepo || 'repo').split('/').pop()}-${S.activeBranch}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('💾 تم تحميل ملف السياق — ارفعه في محادثة Gemini');
 }
 
 function openRangeModal(path){
@@ -660,7 +840,7 @@ function addMsg(role, text){
 
 function clearChat(){
   S.chat = [];
-  $('chatBox').innerHTML = '<div class="msg sys">تم مسح سجل المحادثة (الملفات المحددة ما زالت جاهزة).</div>';
+  $('chatBox').innerHTML = '<div class="msg sys">تم مسح السجل (الملفات المحددة ما زالت جاهزة).</div>';
 }
 
 function buildSystemPrompt(discussOnly){
@@ -693,21 +873,54 @@ function buildSystemPrompt(discussOnly){
 4. ممنوع اختصار الكود بـ "// ... باقي الكود". اكتب الكود الكامل القابل للتشغيل فوراً.`;
 }
 
-function buildContextPrefix(){
-  if(!S.selectedFiles.size) return '';
-  let out = `المشروع الحالي: ${S.selectedRepo} (الفرع الأساسي: ${S.defaultBranch})\n\n`;
-  for(const [path, info] of S.selectedFiles.entries()){
-    const sl = getSlicedContent(info);
-    const hdr = sl.sliced ? `${path} [سطور ${sl.start}..${sl.end} من ${info.lines}]` : `${path} [${info.lines} سطر]`;
-    out += `=== FILE: ${hdr} ===\n${sl.text}\n=== END FILE ===\n\n`;
+async function applyReadyPatch(){
+  if(!S.selectedRepo){
+    toast('اختر مشروعاً من القائمة بالأعلى أولاً');
+    return;
   }
-  return out;
+  const raw = $('promptInput').value.trim();
+  if(!raw){
+    toast('الصق كود التعديل الجاهز (JSON) في المربع أولاً');
+    return;
+  }
+  const patch = extractPatch(raw);
+  if(!patch){
+    addMsg('sys', '❌ لم يُعثر على كود JSON صالح للتعديل. تأكد من نسخ بلوك التعديل كاملاً من Gemini.');
+    toast('❌ صيغة JSON غير صالحة', 4000);
+    return;
+  }
+
+  const btn = $('btnApplyReady');
+  btn.disabled = true;
+  btn.textContent = '⏳ جاري تحميل الملفات وفحص التطابق...';
+  try {
+    // Auto-load any file referenced by a replace operation if not yet loaded
+    for(const op of patch.operations){
+      if(op.action === 'replace' && op.path && !S.selectedFiles.has(op.path)){
+        addMsg('sys', `📥 جاري جلب الملف ${op.path} من فرع ${S.activeBranch} تلقائياً...`);
+        const f = await fetchRepoFile(op.path, S.activeBranch);
+        const lines = f.content.split(/\r?\n/).length;
+        S.selectedFiles.set(op.path, { content: f.content, sha: f.sha, lines, startLine: 1, endLine: 0 });
+      }
+    }
+    renderFileList();
+    renderSelectedChips();
+    $('promptInput').value = '';
+    addMsg('sys', `⚡ تم استلام تعديل جاهز (${patch.operations.length} عملية) بدون استهلاك Gemini API.`);
+    showPatchPreview(patch, true);
+  } catch(e){
+    addMsg('sys', '❌ تعذّر جلب الملف للفحص: ' + e.message);
+    toast('❌ ' + e.message, 4500);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '⚡ تطبيق كود جاهز (بدون AI)';
+  }
 }
 
 async function sendToGemini(discussOnly, overridePrompt){
-  if(!S.geminiKey){ toast('أدخل مفتاح Gemini في الإعدادات أولاً'); switchTab('settings'); return; }
+  if(!S.geminiKey){ toast('أدخل مفتاح Gemini في الإعدادات أولاً، أو استخدم زر «⚡ تطبيق كود جاهز» بدون مفتاح'); switchTab('settings'); return; }
   const userText = (overridePrompt !== undefined ? overridePrompt : $('promptInput').value).trim();
-  if(!userText){ toast('اكتب الطلب أو الصق الخطة أولاً'); return; }
+  if(!userText){ toast('اكتب الطلب أولاً'); return; }
   if(overridePrompt === undefined) $('promptInput').value = '';
 
   addMsg('user', userText);
@@ -731,7 +944,7 @@ async function sendToGemini(discussOnly, overridePrompt){
     });
     const data = await res.json().catch(() => ({}));
     if(res.status === 429){
-      throw new Error('انتهت حصة الـ API المجانية المؤقتة (429 Rate Limit). انتظر دقيقة أو غيّر النموذج من الإعدادات، أو ارجع للتخطيط في Gemini حتى تتجدد الحصة.');
+      throw new Error('انتهت حصة الـ API المجانية المؤقتة (429). استخدم وضع الكوبري المباشر «⚡ تطبيق كود جاهز» بصفر كوتا.');
     }
     if(!res.ok){
       throw new Error(data.error?.message || `HTTP ${res.status}`);
@@ -745,7 +958,7 @@ async function sendToGemini(discussOnly, overridePrompt){
 
     if(!discussOnly){
       const patch = extractPatch(reply);
-      if(patch) showPatchPreview(patch);
+      if(patch) showPatchPreview(patch, false);
     }
   } catch(e){
     addMsg('sys', '❌ ' + e.message);
@@ -755,11 +968,19 @@ async function sendToGemini(discussOnly, overridePrompt){
 }
 
 function extractPatch(text){
-  const m = text.match(/```json\s*([\s\S]*?)```/i);
   const candidates = [];
-  if(m) candidates.push(m[1]);
+  const trimmed = (text || '').trim();
+  if(trimmed.startsWith('{') && trimmed.endsWith('}')) candidates.push(trimmed);
+
+  const greedy = text.match(/```json\s*([\s\S]*)```/i);
+  if(greedy) candidates.push(greedy[1].trim());
+
+  const lazy = text.match(/```json\s*([\s\S]*?)```/i);
+  if(lazy) candidates.push(lazy[1].trim());
+
   const first = text.indexOf('{'), last = text.lastIndexOf('}');
   if(first !== -1 && last > first) candidates.push(text.slice(first, last + 1));
+
   for(const raw of candidates){
     try {
       const obj = JSON.parse(raw);
@@ -797,8 +1018,9 @@ function applySingleReplace(fullText, search, replace){
   return hasCRLF ? res.replace(/\n/g, '\r\n') : res;
 }
 
-function showPatchPreview(patch){
+function showPatchPreview(patch, fromBridge = false){
   S.pendingPatch = patch;
+  S.patchFromBridge = fromBridge;
   let allOk = true;
   const errors = [];
   const blocks = [];
@@ -840,19 +1062,21 @@ function showPatchPreview(patch){
   }
 
   S.patchValidation = { allOk, errors };
+  $('patchTitle').textContent = fromBridge ? '⚡ تعديل جاهز للمراجعة (كوبري بدون AI)' : '🧩 تعديل جاهز للمراجعة';
   $('patchSummary').textContent = `${patch.summary || ''} — Commit: ${patch.commitMessage || 'update'}`;
   $('patchDetails').innerHTML = blocks.join('');
   const badge = $('patchStatusBadge');
   badge.className = allOk ? 'badge ok' : 'badge err';
   badge.textContent = allOk ? 'جاهز للرفع ✓' : 'يحتاج تصحيح تطابق';
   $('btnPushPatch').disabled = !allOk;
-  $('btnFixMatch').style.display = allOk ? 'none' : 'inline-flex';
+  $('btnCopyPatchErr').style.display = !allOk ? 'inline-flex' : 'none';
+  $('btnFixMatch').style.display = (!allOk && !fromBridge && S.geminiKey) ? 'inline-flex' : 'none';
 
-  // Populate branch target options
+  $('targetBranchLabel').textContent = `أين يُرفع التعديل؟ (فرع الهدف: ${S.activeBranch})`;
   const sel = $('targetBranchMode');
-  const opts = ['<option value="__NEW__">🌿 فرع تجريبي جديد + فتح Pull Request جديد</option>'];
+  const opts = [`<option value="__NEW__">🌿 فرع تجريبي جديد + فتح PR إلى ${esc(S.activeBranch)}</option>`];
   for(const pr of S.openPRs){
-    opts.push(`<option value="${esc(pr.head.ref)}">📌 إضافة على PR #${pr.number} (${esc(pr.head.ref)})</option>`);
+    opts.push(`<option value="${esc(pr.head.ref)}">📌 إضافة على PR #${pr.number} (${esc(pr.head.ref)} → ${esc(pr.base.ref)})</option>`);
   }
   sel.innerHTML = opts.join('');
   $('patchCard').style.display = 'block';
@@ -862,6 +1086,13 @@ function showPatchPreview(patch){
 function discardPatch(){
   S.pendingPatch = null;
   $('patchCard').style.display = 'none';
+}
+
+async function copyPatchErrors(){
+  if(!S.patchValidation || !S.patchValidation.errors.length) return;
+  const msg = 'حدثت أخطاء مطابقة عند تطبيق التعديل الجاهز في الورشة:\n- ' + S.patchValidation.errors.join('\n- ');
+  const ok = await copyTextSafe(msg);
+  toast(ok ? '✅ تم نسخ تقرير الخطأ — الصقه في محادثة Gemini' : 'تعذّر النسخ');
 }
 
 function requestMatchFix(){
@@ -884,9 +1115,9 @@ async function applyAndPushPatch(){
 
     if(isNewBranch){
       const now = new Date();
-      const stamp = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}-${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`;
+      const stamp = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}-${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}${String(now.getSeconds()).padStart(2,'0')}`;
       branchName = `workshop/${stamp}`;
-      const refData = await ghFetch(`/repos/${S.selectedRepo}/git/ref/heads/${encodeURIComponent(S.defaultBranch)}`);
+      const refData = await ghFetch(`/repos/${S.selectedRepo}/git/ref/heads/${encodeURIComponent(S.activeBranch)}`);
       await ghFetch(`/repos/${S.selectedRepo}/git/refs`, {
         method: 'POST',
         body: { ref: `refs/heads/${branchName}`, sha: refData.object.sha }
@@ -925,7 +1156,6 @@ async function applyAndPushPatch(){
         body
       });
 
-      // Update local cache if file is selected
       if(S.selectedFiles.has(op.path)){
         const updated = await fetchRepoFile(op.path, branchName);
         const prev = S.selectedFiles.get(op.path);
@@ -939,11 +1169,11 @@ async function applyAndPushPatch(){
         body: {
           title: commitMsg,
           head: branchName,
-          base: S.defaultBranch,
-          body: (S.pendingPatch.summary || '') + '\n\n_تم الرفع تلقائياً عبر ورشة البرمجة_'
+          base: S.activeBranch,
+          body: (S.pendingPatch.summary || '') + '\n\n_تم الرفع عبر ورشة البرمجة v1.1_'
         }
       });
-      addMsg('sys', `✅ تم الرفع وفتح Pull Request #${pr.number} على فرع ${branchName} بنجاح! انتقل لتبويب «الدمج 🔀» للفحص والدمج.`);
+      addMsg('sys', `✅ تم الرفع وفتح Pull Request #${pr.number} (${branchName} → ${S.activeBranch}) بنجاح! انتقل لتبويب «الدمج 🔀» للفحص والدمج.`);
     } else {
       addMsg('sys', `✅ تم رفع التعديل الإضافي على الفرع ${branchName} بنجاح!`);
     }
@@ -977,8 +1207,8 @@ async function loadOpenPRs(){
         <div class="muted" style="direction:ltr; text-align:left; margin-bottom:8px;">${esc(pr.head.ref)} → ${esc(pr.base.ref)}</div>
         <div id="chk-${pr.number}" class="muted" style="margin-bottom:8px;"></div>
         <div class="row">
-          <button class="btn-sm" onclick="checkPRStatus(${pr.number}, '${esc(pr.head.sha)}')">🩺 فحص Actions</button>
-          <button class="btn-green btn-sm" onclick="mergePR(${pr.number}, '${esc(pr.title)}')">✅ دمج (Merge)</button>
+          <button class="btn-sm" onclick="checkPRStatus(${pr.number})">🩺 فحص Actions</button>
+          <button class="btn-green btn-sm" onclick="mergePR(${pr.number})">✅ دمج (Merge)</button>
           <a href="${esc(pr.html_url)}" target="_blank" style="color:var(--accent); font-size:12px; margin-right:auto;">فتح في GitHub ↗</a>
         </div>
       </div>
@@ -988,11 +1218,13 @@ async function loadOpenPRs(){
   }
 }
 
-async function checkPRStatus(num, sha){
+async function checkPRStatus(num){
+  const pr = S.openPRs.find(p => p.number === num);
+  if(!pr) return;
   const el = $('chk-' + num);
   el.textContent = '⏳ جاري قراءة حالة GitHub Actions...';
   try {
-    const runs = await ghFetch(`/repos/${S.selectedRepo}/actions/runs?head_sha=${sha}&per_page=5`);
+    const runs = await ghFetch(`/repos/${S.selectedRepo}/actions/runs?head_sha=${encodeURIComponent(pr.head.sha)}&per_page=5`);
     const list = runs.workflow_runs || [];
     if(!list.length){
       el.textContent = 'ℹ️ لا توجد اختبارات GitHub Actions مفعّلة على هذا المشروع بعد.';
@@ -1007,16 +1239,18 @@ async function checkPRStatus(num, sha){
   }
 }
 
-async function mergePR(num, title){
-  if(!confirm(`تأكيد دمج PR #${num} (${title}) في الفرع الأساسي ${S.defaultBranch}؟`)) return;
+async function mergePR(num){
+  const pr = S.openPRs.find(p => p.number === num);
+  if(!pr) return;
+  if(!confirm(`تأكيد دمج PR #${pr.number} (${pr.title}) في الفرع ${pr.base.ref}؟`)) return;
   try {
-    await ghFetch(`/repos/${S.selectedRepo}/pulls/${num}/merge`, {
+    await ghFetch(`/repos/${S.selectedRepo}/pulls/${pr.number}/merge`, {
       method: 'PUT',
       body: { merge_method: 'merge' }
     });
-    toast(`🎉 تم دمج PR #${num} بنجاح!`);
+    toast(`🎉 تم دمج PR #${pr.number} بنجاح!`);
     await loadOpenPRs();
-    await onRepoChange();
+    await loadRepoTree();
   } catch(e){
     toast('❌ تعذّر الدمج: ' + e.message, 5000);
   }
@@ -1027,7 +1261,7 @@ async function mergePR(num, title){
   $('inpGhToken').value = S.ghToken;
   $('inpGeminiKey').value = S.geminiKey;
   $('inpCustomModel').value = S.customModel;
-  if(S.ghToken && S.geminiKey){
+  if(S.ghToken){
     saveAndTestSettings();
   } else {
     switchTab('settings');
