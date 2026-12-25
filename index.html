@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0d1117">
+<meta name="mobile-web-app-capable" content="yes">
+<title>ورشة البرمجة | Dev Workshop</title>
+<style>
+  :root{
+    --bg:#0d1117; --card:#161b22; --card2:#1c232d; --border:#30363d;
+    --text:#e6edf3; --muted:#8b949e; --accent:#2f81f7; --green:#238636;
+    --green-lt:#3fb950; --red:#da3633; --amber:#d29922; --purple:#8957e5;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;
+    background:var(--bg); color:var(--text); min-height:100dvh;
+    display:flex; flex-direction:column; font-size:14px; line-height:1.5;
+  }
+  header{
+    background:var(--card); border-bottom:1px solid var(--border);
+    padding:10px 12px; position:sticky; top:0; z-index:20;
+  }
+  .top-row{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+  .brand{font-weight:700; font-size:15px; display:flex; align-items:center; gap:6px;}
+  .badge{
+    font-size:11px; padding:2px 7px; border-radius:999px;
+    background:var(--card2); border:1px solid var(--border); color:var(--muted);
+  }
+  .badge.ok{color:var(--green-lt); border-color:#23863688;}
+  .badge.warn{color:var(--amber); border-color:#d2992288;}
+  .badge.err{color:#f85149; border-color:#da363388;}
+  .repo-bar{display:flex; gap:6px; margin-top:8px;}
+  select,input,textarea{
+    background:#0d1117; color:var(--text); border:1px solid var(--border);
+    border-radius:8px; padding:8px 10px; font-family:inherit; font-size:13px; width:100%;
+  }
+  select:focus,input:focus,textarea:focus{outline:none; border-color:var(--accent);}
+  button{
+    background:var(--card2); color:var(--text); border:1px solid var(--border);
+    border-radius:8px; padding:8px 12px; font-family:inherit; font-size:13px;
+    font-weight:600; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:5px;
+  }
+  button:active{transform:scale(0.98);}
+  button:disabled{opacity:0.45; cursor:not-allowed;}
+  .btn-primary{background:var(--accent); border-color:var(--accent); color:#fff;}
+  .btn-green{background:var(--green); border-color:var(--green); color:#fff;}
+  .btn-red{background:var(--red); border-color:var(--red); color:#fff;}
+  .btn-purple{background:var(--purple); border-color:var(--purple); color:#fff;}
+  .btn-sm{padding:5px 9px; font-size:12px;}
+
+  nav.tabs{
+    display:grid; grid-template-columns:repeat(4,1fr);
+    background:var(--card); border-bottom:1px solid var(--border);
+  }
+  .tab{
+    padding:10px 4px; text-align:center; font-size:12px; font-weight:600;
+    color:var(--muted); border-bottom:2px solid transparent; cursor:pointer;
+  }
+  .tab.active{color:var(--text); border-bottom-color:var(--accent); background:var(--card2);}
+
+  main{flex:1; padding:12px; padding-bottom:24px; max-width:900px; width:100%; margin:0 auto;}
+  .panel{display:none;}
+  .panel.active{display:block;}
+  .card{
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:12px; margin-bottom:10px;
+  }
+  .card h3{font-size:14px; margin-bottom:8px; display:flex; align-items:center; justify-content:space-between;}
+  .muted{color:var(--muted); font-size:12px;}
+  .row{display:flex; gap:6px; align-items:center; flex-wrap:wrap;}
+  .chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;}
+  .chip{
+    background:var(--card2); border:1px solid var(--border); border-radius:8px;
+    padding:4px 8px; font-size:12px; display:inline-flex; align-items:center; gap:6px;
+  }
+  .chip button{padding:2px 6px; font-size:11px; border-radius:5px;}
+
+  .chat-box{
+    display:flex; flex-direction:column; gap:8px; margin-bottom:10px;
+    max-height:46dvh; overflow-y:auto; padding:4px 0;
+  }
+  .msg{
+    padding:10px 12px; border-radius:10px; font-size:13px; white-space:pre-wrap;
+    word-break:break-word; border:1px solid var(--border);
+  }
+  .msg.user{background:#13233a; border-color:#1f6feb66; align-self:flex-start; max-width:95%;}
+  .msg.model{background:var(--card); align-self:stretch;}
+  .msg.sys{background:#1c1917; border-color:#d2992266; font-size:12px; color:#f2cc60;}
+
+  .file-list{max-height:52dvh; overflow-y:auto; margin-top:8px; display:flex; flex-direction:column; gap:4px;}
+  .file-item{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:8px 10px; background:var(--bg); border:1px solid var(--border);
+    border-radius:8px; cursor:pointer; direction:ltr; text-align:left;
+  }
+  .file-item.selected{border-color:var(--accent); background:#13233a;}
+  .file-name{font-family:ui-monospace,monospace; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+
+  pre.diff{
+    direction:ltr; text-align:left; background:#090c10; border:1px solid var(--border);
+    border-radius:8px; padding:8px; overflow-x:auto; font-size:11px;
+    font-family:ui-monospace,monospace; max-height:220px; margin-top:6px;
+  }
+  .diff-del{color:#ffa198; display:block;}
+  .diff-add{color:#7ee787; display:block;}
+
+  .modal-bg{
+    position:fixed; inset:0; background:#000a; z-index:50;
+    display:none; align-items:center; justify-content:center; padding:14px;
+  }
+  .modal-bg.open{display:flex;}
+  .modal{
+    background:var(--card); border:1px solid var(--border); border-radius:12px;
+    padding:14px; width:100%; max-width:460px; max-height:85dvh; overflow-y:auto;
+  }
+  .field{margin-bottom:10px;}
+  .field label{display:block; font-size:12px; color:var(--muted); margin-bottom:4px;}
+  .toast{
+    position:fixed; bottom:16px; left:50%; transform:translateX(-50%);
+    background:#1f2937; color:#fff; border:1px solid var(--border);
+    padding:8px 14px; border-radius:999px; font-size:12px; z-index:60;
+    display:none; max-width:90vw; text-align:center;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="top-row">
+    <div class="brand">🛠️ ورشة البرمجة <span id="connBadge" class="badge warn">غير متصل</span></div>
+    <div class="row">
+      <span id="tokBadge" class="badge">~0 رمز</span>
+      <button class="btn-sm" onclick="switchTab('settings')">⚙️</button>
+    </div>
+  </div>
+  <div class="repo-bar">
+    <select id="repoSelect" onchange="onRepoChange()">
+      <option value="">-- اختر مشروعاً من GitHub --</option>
+    </select>
+    <button class="btn-sm" onclick="refreshRepos()" title="تحديث المشاريع">🔄</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <div class="tab active" data-tab="chat" onclick="switchTab('chat')">💬 الورشة</div>
+  <div class="tab" data-tab="files" onclick="switchTab('files')">📁 الملفات (<span id="selCount">0</span>)</div>
+  <div class="tab" data-tab="prs" onclick="switchTab('prs')">🔀 الدمج (<span id="prCount">0</span>)</div>
+  <div class="tab" data-tab="settings" onclick="switchTab('settings')">⚙️ الإعدادات</div>
+</nav>
+
+<main>
+  <!-- TAB 1: CHAT & EXECUTION -->
+  <section id="tab-chat" class="panel active">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <span class="muted">الملفات المحددة للسياق (تعديل موضعي موفّر للكوتا):</span>
+        <button class="btn-sm" onclick="switchTab('files')">+ اختيار ملفات</button>
+      </div>
+      <div id="selectedChips" class="chips">
+        <span class="muted">لم تختر ملفات بعد. اختر 1 إلى 3 ملفات من تبويب «الملفات».</span>
+      </div>
+    </div>
+
+    <div id="chatBox" class="chat-box">
+      <div class="msg sys">
+        👋 ابدأ من تبويب <b>الإعدادات ⚙️</b> لإدخال مفتاح GitHub ومفتاح Gemini (تُحفظ على موبايلك فقط)، ثم اختر مشروعك والملفات المطلوبة والصق الخطة هنا.
+      </div>
+    </div>
+
+    <!-- PATCH PREVIEW CARD -->
+    <div id="patchCard" class="card" style="display:none; border-color:var(--accent);">
+      <h3>
+        <span>🧩 تعديل جاهز للمراجعة</span>
+        <span id="patchStatusBadge" class="badge">فحص...</span>
+      </h3>
+      <div id="patchSummary" class="muted" style="margin-bottom:8px;"></div>
+      <div id="patchDetails"></div>
+      <div class="field" style="margin-top:10px;">
+        <label>أين يُرفع التعديل؟ (لا يُعدّل main مباشرة للأمان)</label>
+        <select id="targetBranchMode"></select>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <button id="btnPushPatch" class="btn-green" style="flex:1;" onclick="applyAndPushPatch()">🚀 تطبيق ورفع التعديل (PR)</button>
+        <button id="btnFixMatch" class="btn-purple" style="display:none; flex:1;" onclick="requestMatchFix()">🔧 أصلح التطابق تلقائياً</button>
+        <button class="btn-sm" onclick="discardPatch()">إلغاء</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <textarea id="promptInput" rows="4" placeholder="الصق الخطة من Gemini أو اكتب التعديل المطلوب هنا..."></textarea>
+      <div class="row" style="margin-top:8px; justify-content:space-between;">
+        <div class="row">
+          <button id="btnSend" class="btn-primary" onclick="sendToGemini(false)">✨ توليد تعديل كود</button>
+          <button id="btnAsk" onclick="sendToGemini(true)">💭 نقاش فقط</button>
+        </div>
+        <button class="btn-sm" onclick="clearChat()">مسح المحادثة</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: FILES -->
+  <section id="tab-files" class="panel">
+    <div class="card">
+      <div class="row">
+        <input id="fileFilter" placeholder="ابحث عن اسم ملف (مثلاً index.html أو erp)..." oninput="renderFileList()" style="flex:1;">
+        <button class="btn-sm" id="btnAgents" style="display:none;" onclick="loadAgentsFile()">📜 AGENTS.md</button>
+      </div>
+      <div class="muted" style="margin-top:6px;">
+        💡 للملفات الضخمة (+1000 سطر): بعد اختيار الملف اضغط زر <b>«نطاق»</b> لتحديد السطور المطلوبة فقط وحماية حصة الـ API المجانية.
+      </div>
+      <div id="fileList" class="file-list">
+        <div class="muted" style="padding:12px; text-align:center;">اختر مشروعاً من القائمة بالأعلى أولاً.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: PRS & ACTIONS -->
+  <section id="tab-prs" class="panel">
+    <div class="card">
+      <h3>
+        <span>🔀 طلبات الدمج المفتوحة (Pull Requests)</span>
+        <button class="btn-sm" onclick="loadOpenPRs()">🔄 تحديث</button>
+      </h3>
+      <div id="prList" class="muted">لا توجد طلبات دمج مفتوحة حالياً.</div>
+    </div>
+  </section>
+
+  <!-- TAB 4: SETTINGS -->
+  <section id="tab-settings" class="panel">
+    <div class="card">
+      <h3>🔐 المفاتيح (تُحفظ محلياً على جهازك فقط)</h3>
+      <div class="field">
+        <label>مفتاح GitHub Token (يبدأ بـ ghp_)</label>
+        <input id="inpGhToken" type="password" placeholder="ghp_xxxxxxxxxxxx" autocomplete="off">
+      </div>
+      <div class="field">
+        <label>مفتاح Gemini API (من Google AI Studio)</label>
+        <input id="inpGeminiKey" type="password" placeholder="AIza... أو AQ...." autocomplete="off">
+      </div>
+      <div class="field">
+        <label>نموذج Gemini (يُجلب تلقائياً بعد الفحص)</label>
+        <select id="modelSelect">
+          <option value="gemini-2.5-flash">gemini-2.5-flash (افتراضي موفّر)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>أو اكتب اسم نموذج يدوياً (اختياري)</label>
+        <input id="inpCustomModel" placeholder="اتركه فارغاً لاستخدام القائمة أعلاه">
+      </div>
+      <div class="row">
+        <button class="btn-primary" style="flex:1;" onclick="saveAndTestSettings()">💾 حفظ وفحص الاتصال</button>
+        <button class="btn-red btn-sm" onclick="wipeKeys()">مسح المفاتيح</button>
+      </div>
+      <div id="testLog" class="muted" style="margin-top:10px; white-space:pre-wrap;"></div>
+    </div>
+  </section>
+</main>
+
+<!-- LINE RANGE / SEARCH MODAL -->
+<div id="rangeModal" class="modal-bg">
+  <div class="modal">
+    <h3 style="margin-bottom:8px;">✂️ قص نطاق سطور الملف</h3>
+    <div id="rmFileName" class="muted" style="direction:ltr; text-align:left; margin-bottom:8px;"></div>
+    <div class="field">
+      <label>ابحث عن كلمة أو دالة داخل الملف لمعرفة رقم سطرها:</label>
+      <div class="row">
+        <input id="rmSearch" placeholder="مثلاً: function renderHome" style="flex:1;">
+        <button class="btn-sm" onclick="searchInModalFile()">🔍 بحث</button>
+      </div>
+      <div id="rmMatches" class="chips" style="margin-top:6px;"></div>
+    </div>
+    <div class="row" style="margin-bottom:10px;">
+      <div class="field" style="flex:1; margin:0;">
+        <label>من سطر</label>
+        <input id="rmStart" type="number" min="1">
+      </div>
+      <div class="field" style="flex:1; margin:0;">
+        <label>إلى سطر (0 = للنهاية)</label>
+        <input id="rmEnd" type="number" min="0">
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn-primary" style="flex:1;" onclick="saveRangeModal()">حفظ النطاق</button>
+      <button onclick="resetRangeModal()">الملف كامل</button>
+      <button onclick="closeRangeModal()">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const S = {
+  ghToken: localStorage.getItem('ws_gh_token') || '',
+  geminiKey: localStorage.getItem('ws_gemini_key') || '',
+  model: localStorage.getItem('ws_model') || 'gemini-2.5-flash',
+  customModel: localStorage.getItem('ws_custom_model') || '',
+  user: '',
+  repos: [],
+  selectedRepo: localStorage.getItem('ws_last_repo') || '',
+  defaultBranch: 'main',
+  tree: [],
+  selectedFiles: new Map(), // path -> { content, sha, lines, startLine, endLine }
+  chat: [],
+  pendingPatch: null,
+  patchValidation: null,
+  openPRs: [],
+  rangeModalPath: null
+};
+
+const $ = id => document.getElementById(id);
+
+function toast(msg, ms = 3200){
+  const el = $('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.style.display = 'none', ms);
+}
+
+function esc(str){
+  return String(str ?? '').replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+function encodePath(p){
+  return p.split('/').map(encodeURIComponent).join('/');
+}
+
+function utf8ToBase64(str){
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  const chunk = 0x8000;
+  for(let i = 0; i < bytes.length; i += chunk){
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
+function base64ToUtf8(b64){
+  const clean = (b64 || '').replace(/\s+/g, '');
+  const bin = atob(clean);
+  const bytes = new Uint8Array(bin.length);
+  for(let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder('utf-8').decode(bytes);
+}
+
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+}
+
+function activeModel(){
+  return (S.customModel || S.model || 'gemini-2.5-flash').trim().replace(/^models\//, '');
+}
+
+async function ghFetch(url, opts = {}){
+  const full = url.startsWith('http') ? url : 'https://api.github.com' + url;
+  const headers = {
+    'Authorization': 'Bearer ' + S.ghToken,
+    'Accept': 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+    ...(opts.headers || {})
+  };
+  if(opts.body && typeof opts.body !== 'string'){
+    headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(opts.body);
+  }
+  const res = await fetch(full, { ...opts, headers });
+  const data = await res.json().catch(() => ({}));
+  if(!res.ok){
+    throw new Error(`GitHub (${res.status}): ${data.message || res.statusText}`);
+  }
+  return data;
+}
+
+async function saveAndTestSettings(){
+  S.ghToken = $('inpGhToken').value.trim();
+  S.geminiKey = $('inpGeminiKey').value.trim();
+  S.model = $('modelSelect').value;
+  S.customModel = $('inpCustomModel').value.trim();
+
+  localStorage.setItem('ws_gh_token', S.ghToken);
+  localStorage.setItem('ws_gemini_key', S.geminiKey);
+  localStorage.setItem('ws_model', S.model);
+  localStorage.setItem('ws_custom_model', S.customModel);
+
+  const log = $('testLog');
+  log.textContent = '⏳ جاري فحص GitHub و Gemini API...';
+  let okGh = false, okGem = false;
+  const lines = [];
+
+  if(!S.ghToken){
+    lines.push('❌ مفتاح GitHub فارغ.');
+  } else {
+    try {
+      const u = await ghFetch('/user');
+      S.user = u.login;
+      okGh = true;
+      lines.push(`✅ GitHub متصل بحساب: ${u.login}`);
+      await refreshRepos();
+    } catch(e){
+      lines.push(`❌ فشل GitHub: ${e.message}`);
+    }
+  }
+
+  if(!S.geminiKey){
+    lines.push('❌ مفتاح Gemini فارغ.');
+  } else {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(S.geminiKey)}`);
+      const d = await r.json().catch(() => ({}));
+      if(!r.ok) throw new Error(d.error?.message || `HTTP ${r.status}`);
+      const usable = (d.models || [])
+        .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+        .map(m => m.name.replace(/^models\//, ''));
+      usable.sort((a, b) => {
+        const score = x => (x.includes('flash') ? 0 : 1) + (x.includes('exp') || x.includes('preview') ? 0.5 : 0);
+        return score(a) - score(b);
+      });
+      if(usable.length){
+        const prev = S.model;
+        $('modelSelect').innerHTML = usable.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+        S.model = usable.includes(prev) ? prev : usable[0];
+        $('modelSelect').value = S.model;
+        localStorage.setItem('ws_model', S.model);
+      }
+      okGem = true;
+      lines.push(`✅ Gemini API متصل (${usable.length} نموذج متاح). النشط: ${activeModel()}`);
+    } catch(e){
+      lines.push(`❌ فشل Gemini API: ${e.message}`);
+    }
+  }
+
+  log.textContent = lines.join('\n');
+  updateConnBadge(okGh, okGem);
+  if(okGh && okGem){
+    toast('✅ تم الاتصال بنجاح!');
+    switchTab('chat');
+  }
+}
+
+function updateConnBadge(okGh, okGem){
+  const b = $('connBadge');
+  if(okGh && okGem){ b.className = 'badge ok'; b.textContent = 'متصل ✓'; }
+  else if(okGh || okGem){ b.className = 'badge warn'; b.textContent = 'اتصال جزئي'; }
+  else { b.className = 'badge err'; b.textContent = 'غير متصل'; }
+}
+
+function wipeKeys(){
+  if(!confirm('مسح جميع المفاتيح المحفوظة من هذا الجهاز؟')) return;
+  ['ws_gh_token','ws_gemini_key','ws_model','ws_custom_model'].forEach(k => localStorage.removeItem(k));
+  S.ghToken = ''; S.geminiKey = '';
+  $('inpGhToken').value = ''; $('inpGeminiKey').value = '';
+  updateConnBadge(false, false);
+  toast('تم مسح المفاتيح');
+}
+
+async function refreshRepos(){
+  if(!S.ghToken) return;
+  try {
+    const repos = await ghFetch('/user/repos?sort=updated&per_page=100&affiliation=owner,collaborator');
+    S.repos = repos;
+    const sel = $('repoSelect');
+    sel.innerHTML = '<option value="">-- اختر مشروعاً --</option>' +
+      repos.map(r => `<option value="${esc(r.full_name)}">${r.private ? '🔒 ' : '🌐 '}${esc(r.full_name)}</option>`).join('');
+    if(S.selectedRepo && repos.some(r => r.full_name === S.selectedRepo)){
+      sel.value = S.selectedRepo;
+      await onRepoChange();
+    }
+  } catch(e){
+    toast('خطأ جلب المشاريع: ' + e.message);
+  }
+}
+
+async function onRepoChange(){
+  const full = $('repoSelect').value;
+  S.selectedRepo = full;
+  localStorage.setItem('ws_last_repo', full);
+  S.selectedFiles.clear();
+  S.pendingPatch = null;
+  $('patchCard').style.display = 'none';
+  renderSelectedChips();
+  if(!full){
+    S.tree = [];
+    renderFileList();
+    return;
+  }
+  const repoObj = S.repos.find(r => r.full_name === full);
+  S.defaultBranch = repoObj ? repoObj.default_branch : 'main';
+  $('fileList').innerHTML = '<div class="muted" style="padding:12px;">⏳ جاري تحميل ملفات المشروع...</div>';
+  try {
+    const tr = await ghFetch(`/repos/${full}/git/trees/${encodeURIComponent(S.defaultBranch)}?recursive=1`);
+    const skipExt = /\.(png|jpg|jpeg|gif|webp|ico|zip|pdf|woff2?|ttf|apk|mp4|mp3)$/i;
+    S.tree = (tr.tree || []).filter(i => i.type === 'blob' && !skipExt.test(i.path) && !i.path.startsWith('node_modules/'));
+    const hasAgents = S.tree.some(f => f.path === 'AGENTS.md');
+    $('btnAgents').style.display = hasAgents ? 'inline-flex' : 'none';
+    renderFileList();
+    await loadOpenPRs();
+    toast(`تم فتح ${full} (${S.tree.length} ملف نصي)`);
+  } catch(e){
+    $('fileList').innerHTML = `<div class="muted">❌ ${esc(e.message)}</div>`;
+  }
+}
+
+function renderFileList(){
+  const q = ($('fileFilter').value || '').trim().toLowerCase();
+  const list = S.tree.filter(f => !q || f.path.toLowerCase().includes(q));
+  if(!list.length){
+    $('fileList').innerHTML = '<div class="muted" style="padding:12px; text-align:center;">لا توجد ملفات مطابقة.</div>';
+    return;
+  }
+  $('fileList').innerHTML = list.slice(0, 150).map(f => {
+    const isSel = S.selectedFiles.has(f.path);
+    const kb = ((f.size || 0) / 1024).toFixed(1);
+    return `<div class="file-item ${isSel ? 'selected' : ''}" onclick="toggleFile('${esc(f.path)}')">
+      <span class="file-name">${isSel ? '✅ ' : '📄 '}${esc(f.path)}</span>
+      <span class="badge">${kb} KB</span>
+    </div>`;
+  }).join('');
+}
+
+async function fetchRepoFile(path, branch){
+  const data = await ghFetch(`/repos/${S.selectedRepo}/contents/${encodePath(path)}?ref=${encodeURIComponent(branch)}`);
+  let text = '';
+  if(data.content){
+    text = base64ToUtf8(data.content);
+  } else if(data.sha){
+    const blob = await ghFetch(`/repos/${S.selectedRepo}/git/blobs/${data.sha}`);
+    text = base64ToUtf8(blob.content || '');
+  }
+  return { content: text, sha: data.sha };
+}
+
+async function toggleFile(path){
+  if(S.selectedFiles.has(path)){
+    S.selectedFiles.delete(path);
+    renderFileList();
+    renderSelectedChips();
+    return;
+  }
+  toast('⏳ جاري قراءة ' + path);
+  try {
+    const f = await fetchRepoFile(path, S.defaultBranch);
+    const lines = f.content.split(/\r?\n/).length;
+    S.selectedFiles.set(path, { content: f.content, sha: f.sha, lines, startLine: 1, endLine: 0 });
+    renderFileList();
+    renderSelectedChips();
+    if(lines > 800){
+      toast(`⚠️ الملف ضخم (${lines} سطر). اضغط «نطاق» لتحديد السطور المطلوبة لتوفير الكوتا!`, 4500);
+    }
+  } catch(e){
+    toast('❌ فشل قراءة الملف: ' + e.message);
+  }
+}
+
+async function loadAgentsFile(){
+  if(!S.selectedFiles.has('AGENTS.md')) await toggleFile('AGENTS.md');
+  else toast('AGENTS.md محمّل بالفعل ✓');
+}
+
+function getSlicedContent(fileObj){
+  if(!fileObj.endLine || (fileObj.startLine <= 1 && fileObj.endLine >= fileObj.lines)){
+    return { text: fileObj.content, sliced: false };
+  }
+  const arr = fileObj.content.split(/\r?\n/);
+  const s = Math.max(1, fileObj.startLine);
+  const e = Math.min(arr.length, fileObj.endLine);
+  return { text: arr.slice(s - 1, e).join('\n'), sliced: true, start: s, end: e };
+}
+
+function renderSelectedChips(){
+  $('selCount').textContent = S.selectedFiles.size;
+  let totalChars = 0;
+  if(!S.selectedFiles.size){
+    $('selectedChips').innerHTML = '<span class="muted">لم تختر ملفات بعد. اختر 1 إلى 3 ملفات من تبويب «الملفات».</span>';
+  } else {
+    const html = [];
+    for(const [path, info] of S.selectedFiles.entries()){
+      const sl = getSlicedContent(info);
+      totalChars += sl.text.length;
+      const rangeLbl = sl.sliced ? `سطر ${sl.start}-${sl.end}` : `${info.lines} سطر`;
+      html.push(`<div class="chip">
+        <span style="direction:ltr;">${esc(path)}</span>
+        <span class="muted">(${rangeLbl})</span>
+        <button onclick="openRangeModal('${esc(path)}')">✂️ نطاق</button>
+        <button onclick="toggleFile('${esc(path)}')">✕</button>
+      </div>`);
+    }
+    $('selectedChips').innerHTML = html.join('');
+  }
+  const estTok = Math.ceil(totalChars / 3.5);
+  const b = $('tokBadge');
+  b.textContent = `~${estTok.toLocaleString()} رمز`;
+  b.className = estTok > 60000 ? 'badge warn' : 'badge';
+}
+
+function openRangeModal(path){
+  const info = S.selectedFiles.get(path);
+  if(!info) return;
+  S.rangeModalPath = path;
+  $('rmFileName').textContent = `${path} (إجمالي ${info.lines} سطر)`;
+  $('rmStart').value = info.startLine || 1;
+  $('rmEnd').value = info.endLine || 0;
+  $('rmSearch').value = '';
+  $('rmMatches').innerHTML = '';
+  $('rangeModal').classList.add('open');
+}
+function closeRangeModal(){ $('rangeModal').classList.remove('open'); }
+function saveRangeModal(){
+  const info = S.selectedFiles.get(S.rangeModalPath);
+  if(info){
+    info.startLine = Math.max(1, parseInt($('rmStart').value, 10) || 1);
+    info.endLine = Math.max(0, parseInt($('rmEnd').value, 10) || 0);
+    renderSelectedChips();
+  }
+  closeRangeModal();
+}
+function resetRangeModal(){
+  $('rmStart').value = 1; $('rmEnd').value = 0;
+  saveRangeModal();
+}
+function searchInModalFile(){
+  const q = $('rmSearch').value.trim().toLowerCase();
+  const info = S.selectedFiles.get(S.rangeModalPath);
+  if(!q || !info) return;
+  const arr = info.content.split(/\r?\n/);
+  const hits = [];
+  for(let i = 0; i < arr.length; i++){
+    if(arr[i].toLowerCase().includes(q)){
+      hits.push(i + 1);
+      if(hits.length >= 12) break;
+    }
+  }
+  if(!hits.length){
+    $('rmMatches').innerHTML = '<span class="muted">لا توجد نتائج.</span>';
+    return;
+  }
+  $('rmMatches').innerHTML = hits.map(ln =>
+    `<button class="btn-sm" onclick="pickAroundLine(${ln})">سطر ${ln}</button>`
+  ).join('');
+}
+function pickAroundLine(ln){
+  $('rmStart').value = Math.max(1, ln - 40);
+  $('rmEnd').value = ln + 140;
+  toast(`تم تحديد النطاق حول السطر ${ln}`);
+}
+
+function addMsg(role, text){
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  div.textContent = text;
+  const box = $('chatBox');
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function clearChat(){
+  S.chat = [];
+  $('chatBox').innerHTML = '<div class="msg sys">تم مسح سجل المحادثة (الملفات المحددة ما زالت جاهزة).</div>';
+}
+
+function buildSystemPrompt(discussOnly){
+  if(discussOnly){
+    return 'أنت مهندس برمجيات خبير ومستشار تقني. أجب بالعربية بدقة وإيجاز بناءً على الملفات المرفقة فقط. لا تخترع أسطر كود غير موجودة.';
+  }
+  return `أنت مهندس برمجيات خبير تنفّذ تعديلات دقيقة على مستودعات GitHub.
+قواعد إلزامية:
+1. اشرح التعديل بإيجاز بالعربية، ثم ضع في نهاية ردك بلوك JSON واحد فقط داخل \`\`\`json ... \`\`\` بهذا الهيكل الصارم:
+{
+  "summary": "ملخص التعديل بالعربية",
+  "commitMessage": "feat: concise english commit message",
+  "operations": [
+    {
+      "path": "path/to/file.js",
+      "action": "replace",
+      "edits": [
+        { "search": "الأسطر الأصلية حرفياً كما هي في الملف (3 إلى 15 سطراً فريدة)", "replace": "الأسطر الجديدة البديلة" }
+      ]
+    },
+    {
+      "path": "path/to/newfile.js",
+      "action": "create",
+      "content": "محتوى الملف الجديد كاملاً"
+    }
+  ]
+}
+2. استخدم action="replace" دائماً لتعديل الملفات الموجودة (ممنوع إعادة كتابة الملف بالكامل إلا للملفات الجديدة بـ action="create" أو الصغيرة جداً بـ action="overwrite").
+3. يجب أن يكون نص "search" مطابقاً 100% حرفياً (بما في ذلك المسافات) لما هو موجود في الملف المرفق، وفريداً لا يتكرر مرتين.
+4. ممنوع اختصار الكود بـ "// ... باقي الكود". اكتب الكود الكامل القابل للتشغيل فوراً.`;
+}
+
+function buildContextPrefix(){
+  if(!S.selectedFiles.size) return '';
+  let out = `المشروع الحالي: ${S.selectedRepo} (الفرع الأساسي: ${S.defaultBranch})\n\n`;
+  for(const [path, info] of S.selectedFiles.entries()){
+    const sl = getSlicedContent(info);
+    const hdr = sl.sliced ? `${path} [سطور ${sl.start}..${sl.end} من ${info.lines}]` : `${path} [${info.lines} سطر]`;
+    out += `=== FILE: ${hdr} ===\n${sl.text}\n=== END FILE ===\n\n`;
+  }
+  return out;
+}
+
+async function sendToGemini(discussOnly, overridePrompt){
+  if(!S.geminiKey){ toast('أدخل مفتاح Gemini في الإعدادات أولاً'); switchTab('settings'); return; }
+  const userText = (overridePrompt !== undefined ? overridePrompt : $('promptInput').value).trim();
+  if(!userText){ toast('اكتب الطلب أو الصق الخطة أولاً'); return; }
+  if(overridePrompt === undefined) $('promptInput').value = '';
+
+  addMsg('user', userText);
+  $('btnSend').disabled = true; $('btnAsk').disabled = true;
+  addMsg('sys', `⏳ جاري التواصل مع ${activeModel()}...`);
+
+  const ctx = buildContextPrefix();
+  const history = S.chat.slice(-4).map(m => ({ role: m.role, parts: [{ text: m.text }] }));
+  history.push({ role: 'user', parts: [{ text: (ctx ? ctx + '--- الطلب ---\n' : '') + userText }] });
+
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(activeModel())}:generateContent?key=${encodeURIComponent(S.geminiKey)}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: buildSystemPrompt(discussOnly) }] },
+        contents: history,
+        generationConfig: { temperature: 0.2 }
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if(res.status === 429){
+      throw new Error('انتهت حصة الـ API المجانية المؤقتة (429 Rate Limit). انتظر دقيقة أو غيّر النموذج من الإعدادات، أو ارجع للتخطيط في Gemini حتى تتجدد الحصة.');
+    }
+    if(!res.ok){
+      throw new Error(data.error?.message || `HTTP ${res.status}`);
+    }
+    const reply = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('\n').trim();
+    if(!reply) throw new Error('رد فارغ من النموذج.');
+
+    S.chat.push({ role: 'user', text: userText });
+    S.chat.push({ role: 'model', text: reply });
+    addMsg('model', reply);
+
+    if(!discussOnly){
+      const patch = extractPatch(reply);
+      if(patch) showPatchPreview(patch);
+    }
+  } catch(e){
+    addMsg('sys', '❌ ' + e.message);
+  } finally {
+    $('btnSend').disabled = false; $('btnAsk').disabled = false;
+  }
+}
+
+function extractPatch(text){
+  const m = text.match(/```json\s*([\s\S]*?)```/i);
+  const candidates = [];
+  if(m) candidates.push(m[1]);
+  const first = text.indexOf('{'), last = text.lastIndexOf('}');
+  if(first !== -1 && last > first) candidates.push(text.slice(first, last + 1));
+  for(const raw of candidates){
+    try {
+      const obj = JSON.parse(raw);
+      if(obj && Array.isArray(obj.operations) && obj.operations.length) return obj;
+    } catch(_){}
+  }
+  return null;
+}
+
+function findMatchInText(fullText, search){
+  if(!search) return { count: 0 };
+  let count = 0, pos = 0;
+  while((pos = fullText.indexOf(search, pos)) !== -1){ count++; pos += search.length; }
+  if(count > 0) return { count, mode: 'exact' };
+
+  const normFull = fullText.replace(/\r\n/g, '\n');
+  const normSearch = search.replace(/\r\n/g, '\n');
+  count = 0; pos = 0;
+  while((pos = normFull.indexOf(normSearch, pos)) !== -1){ count++; pos += normSearch.length; }
+  return { count, mode: 'norm' };
+}
+
+function applySingleReplace(fullText, search, replace){
+  let idx = fullText.indexOf(search);
+  if(idx !== -1){
+    return fullText.slice(0, idx) + replace + fullText.slice(idx + search.length);
+  }
+  const hasCRLF = fullText.includes('\r\n');
+  const normFull = fullText.replace(/\r\n/g, '\n');
+  const normSearch = search.replace(/\r\n/g, '\n');
+  const normReplace = replace.replace(/\r\n/g, '\n');
+  idx = normFull.indexOf(normSearch);
+  if(idx === -1) throw new Error('لم يتم العثور على النص المطابق.');
+  const res = normFull.slice(0, idx) + normReplace + normFull.slice(idx + normSearch.length);
+  return hasCRLF ? res.replace(/\n/g, '\r\n') : res;
+}
+
+function showPatchPreview(patch){
+  S.pendingPatch = patch;
+  let allOk = true;
+  const errors = [];
+  const blocks = [];
+
+  for(const op of patch.operations){
+    if(op.action === 'create' || op.action === 'overwrite'){
+      const lines = (op.content || '').split(/\r?\n/).length;
+      blocks.push(`<div class="muted" style="margin-top:6px;">✅ <b>${op.action === 'create' ? 'إنشاء ملف جديد' : 'استبدال ملف'}</b>: <span style="direction:ltr;">${esc(op.path)}</span> (${lines} سطر)</div>`);
+    } else if(op.action === 'replace'){
+      const fileObj = S.selectedFiles.get(op.path);
+      if(!fileObj){
+        allOk = false;
+        errors.push(`الملف ${op.path} غير محمّل في السياق.`);
+        blocks.push(`<div class="muted" style="color:#f85149;">❌ ${esc(op.path)}: غير محمّل في تبويب الملفات</div>`);
+        continue;
+      }
+      let tempContent = fileObj.content;
+      (op.edits || []).forEach((ed, idx) => {
+        const chk = findMatchInText(tempContent, ed.search);
+        let status = '';
+        if(chk.count === 1){
+          tempContent = applySingleReplace(tempContent, ed.search, ed.replace);
+          status = '✅ مطابق تماماً';
+        } else if(chk.count > 1){
+          allOk = false;
+          errors.push(`تعديل #${idx+1} في ${op.path} تكرر ${chk.count} مرات — اجعل نص search أطول ليكون فريداً.`);
+          status = `⚠️ مكرر (${chk.count} مرات)`;
+        } else {
+          allOk = false;
+          errors.push(`تعديل #${idx+1} في ${op.path} لم يُعثر على نص search حرفياً في الملف.`);
+          status = '❌ غير موجود حرفياً';
+        }
+        blocks.push(`<div style="margin-top:6px;">
+          <div class="muted">${status} — <span style="direction:ltr;">${esc(op.path)}</span> (#${idx+1})</div>
+          <pre class="diff"><span class="diff-del">- ${esc((ed.search||'').slice(0,300))}</span><span class="diff-add">+ ${esc((ed.replace||'').slice(0,300))}</span></pre>
+        </div>`);
+      });
+    }
+  }
+
+  S.patchValidation = { allOk, errors };
+  $('patchSummary').textContent = `${patch.summary || ''} — Commit: ${patch.commitMessage || 'update'}`;
+  $('patchDetails').innerHTML = blocks.join('');
+  const badge = $('patchStatusBadge');
+  badge.className = allOk ? 'badge ok' : 'badge err';
+  badge.textContent = allOk ? 'جاهز للرفع ✓' : 'يحتاج تصحيح تطابق';
+  $('btnPushPatch').disabled = !allOk;
+  $('btnFixMatch').style.display = allOk ? 'none' : 'inline-flex';
+
+  // Populate branch target options
+  const sel = $('targetBranchMode');
+  const opts = ['<option value="__NEW__">🌿 فرع تجريبي جديد + فتح Pull Request جديد</option>'];
+  for(const pr of S.openPRs){
+    opts.push(`<option value="${esc(pr.head.ref)}">📌 إضافة على PR #${pr.number} (${esc(pr.head.ref)})</option>`);
+  }
+  sel.innerHTML = opts.join('');
+  $('patchCard').style.display = 'block';
+  $('patchCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function discardPatch(){
+  S.pendingPatch = null;
+  $('patchCard').style.display = 'none';
+}
+
+function requestMatchFix(){
+  if(!S.patchValidation || !S.patchValidation.errors.length) return;
+  const msg = 'حدثت أخطاء مطابقة في الباتش السابق:\n- ' + S.patchValidation.errors.join('\n- ') +
+    '\nأعد إرسال JSON صحيح فقط مع التأكد أن كل نص search مطابق 100% وفريد في الملف المرفق.';
+  sendToGemini(false, msg);
+}
+
+async function applyAndPushPatch(){
+  if(!S.pendingPatch || !S.selectedRepo) return;
+  const btn = $('btnPushPatch');
+  btn.disabled = true;
+  btn.textContent = '⏳ جاري الرفع على GitHub...';
+
+  try {
+    const mode = $('targetBranchMode').value;
+    let branchName = mode;
+    const isNewBranch = (mode === '__NEW__');
+
+    if(isNewBranch){
+      const now = new Date();
+      const stamp = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}-${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`;
+      branchName = `workshop/${stamp}`;
+      const refData = await ghFetch(`/repos/${S.selectedRepo}/git/ref/heads/${encodeURIComponent(S.defaultBranch)}`);
+      await ghFetch(`/repos/${S.selectedRepo}/git/refs`, {
+        method: 'POST',
+        body: { ref: `refs/heads/${branchName}`, sha: refData.object.sha }
+      });
+    }
+
+    const commitMsg = S.pendingPatch.commitMessage || 'feat: workshop update';
+    for(const op of S.pendingPatch.operations){
+      let existingSha = null;
+      let baseContent = '';
+      try {
+        const cur = await fetchRepoFile(op.path, branchName);
+        existingSha = cur.sha;
+        baseContent = cur.content;
+      } catch(_){}
+
+      let nextContent = '';
+      if(op.action === 'create' || op.action === 'overwrite'){
+        nextContent = op.content || '';
+      } else if(op.action === 'replace'){
+        nextContent = baseContent;
+        for(const ed of (op.edits || [])){
+          nextContent = applySingleReplace(nextContent, ed.search, ed.replace);
+        }
+      }
+
+      const body = {
+        message: commitMsg,
+        content: utf8ToBase64(nextContent),
+        branch: branchName
+      };
+      if(existingSha) body.sha = existingSha;
+
+      await ghFetch(`/repos/${S.selectedRepo}/contents/${encodePath(op.path)}`, {
+        method: 'PUT',
+        body
+      });
+
+      // Update local cache if file is selected
+      if(S.selectedFiles.has(op.path)){
+        const updated = await fetchRepoFile(op.path, branchName);
+        const prev = S.selectedFiles.get(op.path);
+        S.selectedFiles.set(op.path, { ...prev, content: updated.content, sha: updated.sha, lines: updated.content.split(/\r?\n/).length });
+      }
+    }
+
+    if(isNewBranch){
+      const pr = await ghFetch(`/repos/${S.selectedRepo}/pulls`, {
+        method: 'POST',
+        body: {
+          title: commitMsg,
+          head: branchName,
+          base: S.defaultBranch,
+          body: (S.pendingPatch.summary || '') + '\n\n_تم الرفع تلقائياً عبر ورشة البرمجة_'
+        }
+      });
+      addMsg('sys', `✅ تم الرفع وفتح Pull Request #${pr.number} على فرع ${branchName} بنجاح! انتقل لتبويب «الدمج 🔀» للفحص والدمج.`);
+    } else {
+      addMsg('sys', `✅ تم رفع التعديل الإضافي على الفرع ${branchName} بنجاح!`);
+    }
+
+    discardPatch();
+    await loadOpenPRs();
+    switchTab('prs');
+    toast('✅ تم الرفع على GitHub بنجاح!');
+  } catch(e){
+    addMsg('sys', '❌ فشل الرفع على GitHub: ' + e.message);
+    toast('❌ ' + e.message, 5000);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🚀 تطبيق ورفع التعديل (PR)';
+  }
+}
+
+async function loadOpenPRs(){
+  if(!S.selectedRepo) return;
+  try {
+    const prs = await ghFetch(`/repos/${S.selectedRepo}/pulls?state=open&per_page=20`);
+    S.openPRs = prs;
+    $('prCount').textContent = prs.length;
+    if(!prs.length){
+      $('prList').innerHTML = '<div class="muted">لا توجد طلبات دمج مفتوحة حالياً.</div>';
+      return;
+    }
+    $('prList').innerHTML = prs.map(pr => `
+      <div class="card" style="background:var(--bg); margin-top:8px;">
+        <div style="font-weight:700; margin-bottom:4px;">#${pr.number} ${esc(pr.title)}</div>
+        <div class="muted" style="direction:ltr; text-align:left; margin-bottom:8px;">${esc(pr.head.ref)} → ${esc(pr.base.ref)}</div>
+        <div id="chk-${pr.number}" class="muted" style="margin-bottom:8px;"></div>
+        <div class="row">
+          <button class="btn-sm" onclick="checkPRStatus(${pr.number}, '${esc(pr.head.sha)}')">🩺 فحص Actions</button>
+          <button class="btn-green btn-sm" onclick="mergePR(${pr.number}, '${esc(pr.title)}')">✅ دمج (Merge)</button>
+          <a href="${esc(pr.html_url)}" target="_blank" style="color:var(--accent); font-size:12px; margin-right:auto;">فتح في GitHub ↗</a>
+        </div>
+      </div>
+    `).join('');
+  } catch(e){
+    $('prList').innerHTML = `<div class="muted">❌ ${esc(e.message)}</div>`;
+  }
+}
+
+async function checkPRStatus(num, sha){
+  const el = $('chk-' + num);
+  el.textContent = '⏳ جاري قراءة حالة GitHub Actions...';
+  try {
+    const runs = await ghFetch(`/repos/${S.selectedRepo}/actions/runs?head_sha=${sha}&per_page=5`);
+    const list = runs.workflow_runs || [];
+    if(!list.length){
+      el.textContent = 'ℹ️ لا توجد اختبارات GitHub Actions مفعّلة على هذا المشروع بعد.';
+      return;
+    }
+    el.innerHTML = list.map(r => {
+      const icon = r.status !== 'completed' ? '⏳' : (r.conclusion === 'success' ? '✅' : '❌');
+      return `${icon} ${esc(r.name)}: ${esc(r.conclusion || r.status)}`;
+    }).join('<br>');
+  } catch(e){
+    el.textContent = '❌ ' + e.message;
+  }
+}
+
+async function mergePR(num, title){
+  if(!confirm(`تأكيد دمج PR #${num} (${title}) في الفرع الأساسي ${S.defaultBranch}؟`)) return;
+  try {
+    await ghFetch(`/repos/${S.selectedRepo}/pulls/${num}/merge`, {
+      method: 'PUT',
+      body: { merge_method: 'merge' }
+    });
+    toast(`🎉 تم دمج PR #${num} بنجاح!`);
+    await loadOpenPRs();
+    await onRepoChange();
+  } catch(e){
+    toast('❌ تعذّر الدمج: ' + e.message, 5000);
+  }
+}
+
+// Init
+(function init(){
+  $('inpGhToken').value = S.ghToken;
+  $('inpGeminiKey').value = S.geminiKey;
+  $('inpCustomModel').value = S.customModel;
+  if(S.ghToken && S.geminiKey){
+    saveAndTestSettings();
+  } else {
+    switchTab('settings');
+  }
+})();
+</script>
+</body>
+</html>
